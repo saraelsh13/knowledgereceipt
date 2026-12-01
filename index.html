@@ -24,11 +24,20 @@ textarea { width: 100%; min-height: 6rem; padding: .65rem; color: inherit; backg
 label { display: block; margin: .35rem 0; } fieldset { margin: 1rem 0; border: 1px solid #d9ccba; border-radius: .4rem; }
 legend { font-weight: 650; } .feedback { padding: .75rem; background: #f2e7d9; border-left: 3px solid #8d634e; }
 pre { white-space: pre-wrap; font: inherit; overflow-wrap: anywhere; } [hidden] { display: none !important; }
+.workspace {max-width:78rem;margin:auto}
+.workspace:has(#ledger:not([hidden])) {display:grid;grid-template-columns:minmax(0,1fr) minmax(15rem,19rem);align-items:start;gap:1rem;padding:0 1rem}
+.workspace main {width:100%;min-width:0}
+#ledger {position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto;border-top:4px solid #653e2c}
+#ledger h2,.receipt h2 {margin:.3rem 0}
+#ledger ul {padding-left:1.2rem}
+.total {border-top:1px dashed #8c7869;padding-top:.6rem;font-weight:700}
+summary {cursor:pointer;padding:.35rem 0;font-weight:600}
+@media(max-width:800px){.workspace:has(#ledger:not([hidden])){display:flex;flex-direction:column;gap:0}.workspace main{padding-inline:0}#ledger{position:static;width:100%;order:-1;margin-bottom:0;max-height:none}}
 </style>
 </head>
 <body>
 <header><strong>The Understanding Receipt</strong><span id="step" class="muted"></span></header>
-<main id="app"></main>
+<div class="workspace"><main id="app"></main><aside class="receipt" id="ledger" aria-label="Private live receipt" hidden></aside></div>
 <script>
 "use strict";
 
@@ -74,9 +83,39 @@ const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 function log(type, details = {}) {
   state.events.push({ sequence: state.events.length + 1, ms: Math.round(performance.now() - started), type, ...details });
 }
+function scoreTotal() {
+  return state.assessment.reduce((sum,item) => sum + item.points, 0) + " / " + items.length;
+}
+function helpList() {
+  return state.help.length ? '<ul>' + state.help.map(id => '<li>' + aids[id].label + '</li>').join("") + '</ul>' : '<p>No help opened.</p>';
+}
+function updateLedger() {
+  const ledger = heard("ledger");
+  const submitted = state.assessment.length > 0;
+  const answered = app.querySelectorAll('#structured input:checked').length;
+  ledger.innerHTML = '<p class="kicker">Private · Lesson 1</p><h2>Your live receipt</h2>' +
+    '<p><strong>Help opened</strong></p>' + helpList() +
+    (state.firstExplanation ? '<p>✓ First explanation saved</p>' : '') +
+    (state.finalExplanation ? '<p>✓ Forum revision saved</p>' : '') +
+    (state.openClinicResponse ? '<p>✓ Independent explanation saved</p>' : '') +
+    (app.querySelector('#structured') ? '<p>' + answered + ' of ' + items.length + ' answers selected</p>' : '') +
+    '<p class="total">Follow-up score　' + (submitted ? scoreTotal() : 'Pending') + '</p>' +
+    '<p class="muted">' + (submitted ? 'Each correct follow-up answer earned one point.' : 'Points appear when you submit the follow-up questions. Opening help carries no penalty.') + '</p>';
+}
+function privateReceipt() {
+  return '<section class="receipt"><p class="kicker">Your private copy</p><h2>Lesson 1 receipt</h2>' +
+    '<p class="total">Follow-up score　' + scoreTotal() + '</p>' +
+    state.assessment.map(item => '<details><summary>' + item.label + ' · ' + item.points + ' / 1</summary><p>Your answer: ' + safe(item.response) +
+      '</p>' + (item.points ? '' : '<p>Answer that earns the point: ' + safe(item.expected) + '</p>') + '<p>' + item.reason + '</p></details>').join('') +
+    '<details><summary>Help you opened (' + state.help.length + ')</summary>' + helpList() + '</details>' +
+    (state.mode === 'learning' ? '<details><summary>Review your explanations</summary>' +
+      [['First forum explanation',state.firstExplanation],['Final forum explanation',state.finalExplanation],['Independent explanation',state.openClinicResponse]].map(([title,answer]) => '<h3>' + title + '</h3><pre>' + safe(answer) + '</pre>').join('') + '</details>' : '') + '</section>';
+}
 function page(step, heading, content) {
   heard("step").textContent = step;
   app.innerHTML = '<p class="kicker">' + safe(step) + '</p><h1 tabindex="-1">' + safe(heading) + '</h1>' + content;
+  heard("ledger").hidden = step === "Course portal demo" || step === "Complete";
+  if (!heard("ledger").hidden) updateLedger();
   app.querySelector("h1").focus();
   log("screen", { step });
 }
@@ -129,6 +168,7 @@ function help() {
     button.onclick = () => {
       const id = button.dataset.aid;
       state.help.push(id);
+      updateLedger();
       log("help_opened", { id, reply: aids[id].reply });
       heard("replies").insertAdjacentHTML("beforeend", '<div class="feedback"><strong>' + aids[id].label + '</strong><p>' + aids[id].reply + '</p></div>');
       button.disabled = true;
@@ -167,6 +207,7 @@ function structured() {
     '<form id="structured">' + items.map(item => '<fieldset><legend>' + item.prompt + '</legend>' +
     item.choices.map(([value, label]) => radio(item.id, value, label)).join("") + '</fieldset>').join("") +
     action("View feedback and receipts") + '</form>');
+  heard("structured").addEventListener("change", updateLedger);
   form("structured", data => {
     state.structured = Object.fromEntries(data);
     state.assessment = grade(state.structured);
@@ -190,7 +231,9 @@ function sample() {
 }
 function beginComparison(order) {
   state.policyOrder = order;
-  receipt(0);
+  page("Lesson 1 · Receipt", state.mode === "learning" ? "Lesson 1 complete" : "Sample Lesson 1 receipt",
+    privateReceipt() + '<p>Next, use this same record to try two ways of sharing it with a fictional instructor.</p><button id="compare">Compare sharing policies</button>');
+  heard("compare").onclick = () => receipt(0);
 }
 function makeView(policy, choice, selected = {}) {
   if (choice === "remove" || choice === "withhold") return { status: "hidden", score: null, help: [], note: null, contested: false };
@@ -284,7 +327,10 @@ function replay() {
   });
 }
 function finish() {
-  page("Complete", "You’ve finished the demo", '<p>You can download a local JSON copy of this session. The demo has no submission or sharing service.</p>' +
+  page("Complete", "Your Understanding Receipt", '<p class="kicker">' + (state.mode === "learning" ? "Lesson 1 complete" : "Fictional sample") + '</p>' +
+    '<section><h2>Why this receipt exists</h2><p>When a student asks AI for a clue, what can an instructor reasonably infer? You might open a reply to check an idea you already had, or use it to build a new explanation. The same click can tell two different stories.</p><p>This project explores who gets to tell that story. Your score describes three follow-up answers. Compare your private record with the two instructor views below to see which parts of your work each sharing choice makes visible.</p></section>' +
+    privateReceipt() + '<h2>Your two simulated instructor receipts</h2><div class="grid">' +
+    state.encounters.map(encounter => '<section class="receipt"><h3>' + policies[encounter.policy] + '</h3>' + viewMarkup(encounter.finalView) + '</section>').join("") + '</div><p>You can download a local JSON copy of this session. The demo has no submission or sharing service.</p>' +
     '<div class="row"><button id="download">Download session JSON</button><button id="restart" class="secondary">Start over</button></div>');
   heard("download").onclick = () => {
     const link = document.createElement("a");
