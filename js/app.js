@@ -27,7 +27,7 @@ function radio(name, value, label, required = true) {
 }
 
 function welcome(){
-  page("Study overview","The Understanding Receipt · Research Study",
+  page("Study overview",'The "Understanding" Receipt',
     '<p class="lead">When a course portal records that you opened AI help, what can an instructor infer about your effort? This INF3017 study explores how students respond when that record becomes shareable.</p>'+
     '<ol><li>Explain a pattern with optional AI help.</li><li>Apply the idea to a new case independently.</li><li>Compare two ways to share a receipt.</li><li>Reflect on your choices.</li></ol>'+
     '<p><strong>Private simulation.</strong> Use fictional details. Your answers stay in this tab. Nothing you enter is sent to an instructor or server. Closing or refreshing clears your answers. You can download them at the end.</p>'+

@@ -12,7 +12,7 @@ function sessionExport(){
 }
 function finishStudy(){
  const appeals=state.encounters.flatMap(c=>Object.entries(c.appeals).filter(([,a])=>a.category&&a.category!=="skip").map(([id,a])=>'<li>'+conditionNames[c.condition]+' · '+fieldNames[id]+': '+safe(a.category)+'</li>'));
- page("Complete","Your Understanding Receipt",'<p class="kicker">'+(state.mode==="presentation_sample"?'Fictional sample':'Lesson 1 complete')+'</p>'+
+ page("Complete",'The "Understanding" Receipt','<p class="kicker">'+(state.mode==="presentation_sample"?'Fictional sample':'Lesson 1 complete')+'</p>'+
  '<h2>Why this receipt exists</h2><p>Two students can open the same explanation and earn the same score. One might be checking an idea and the other might be developing it. This study asks who gets to describe that effort and which parts an instructor should see.</p>'+
  privateReceipt()+'<h2>Your two simulated instructor receipts</h2><div class="grid">'+state.encounters.map(c=>'<section class="receipt"><h3>'+conditionNames[c.condition]+'</h3>'+visibleFields(c.released)+'</section>').join('')+'</div>'+
  (appeals.length?'<h2>Your reasons for contesting</h2><ul>'+appeals.join('')+'</ul>':'')+

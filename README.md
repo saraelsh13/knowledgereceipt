@@ -1,6 +1,6 @@
-# The Understanding Receipt
+# The "Understanding" Receipt
 
-[Open the public demo](https://saraelsh13.github.io/knowledgereceipt/). This demo implements the INF3017 research protocol for The Understanding Receipt. It explores how students respond to a portal’s account of their interpretive effort in AI-assisted learning. The course cases, replies and instructor are simulated.
+[Open the public demo](https://saraelsh13.github.io/knowledgereceipt/). This demo implements the INF3017 research protocol for The "Understanding" Receipt. It explores how students respond to a portal’s account of their interpretive effort in AI-assisted learning. The course cases, replies and instructor are simulated.
 
 ## Run the demo
 
